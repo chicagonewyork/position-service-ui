@@ -11,7 +11,11 @@ def get_database_url() -> str:
 
 
 def get_poll_seconds() -> int:
-    return int(os.getenv("POLL_SECONDS", "5"))
+    try:
+        poll_seconds = int(os.getenv("POLL_SECONDS", "5"))
+    except ValueError:
+        poll_seconds = 5
+    return poll_seconds if poll_seconds > 0 else 5
 
 
 def fetch_positions() -> list[dict]:
@@ -49,8 +53,9 @@ def index():
 def api_positions():
     try:
         return jsonify(fetch_positions())
-    except Exception as exc:  # noqa: BLE001
-        return jsonify({"error": str(exc)}), 500
+    except Exception:  # noqa: BLE001
+        app.logger.exception("Failed to load positions")
+        return jsonify({"error": "Failed to load positions from database"}), 500
 
 
 if __name__ == "__main__":

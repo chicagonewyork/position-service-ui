@@ -47,21 +47,25 @@
 
         rows.forEach((row) => {
           const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td>${row.instrument_id}</td>
-            <td>${row.account}</td>
-            <td>${row.exchange}</td>
-            <td>${row.asset}</td>
-            <td>${row.instrument_type}</td>
-            <td>${row.product_group}</td>
-            <td>${row.symbol}</td>
-            <td>${row.strategy_id}</td>
-            <td>${row.trading_group_id}</td>
-            <td>${row.buy_qty}</td>
-            <td>${row.sell_qty}</td>
-            <td>${row.realized}</td>
-            <td>${row.unrealized}</td>
-          `;
+          [
+            row.instrument_id,
+            row.account,
+            row.exchange,
+            row.asset,
+            row.instrument_type,
+            row.product_group,
+            row.symbol,
+            row.strategy_id,
+            row.trading_group_id,
+            row.buy_qty,
+            row.sell_qty,
+            row.realized,
+            row.unrealized
+          ].forEach((value) => {
+            const td = document.createElement("td");
+            td.textContent = value ?? "";
+            tr.appendChild(td);
+          });
           body.appendChild(tr);
         });
       }

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Position Table</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 1rem; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border: 1px solid #ddd; padding: 0.5rem; text-align: left; }
+      th { background: #f4f4f4; }
+      #status { margin-bottom: 0.5rem; color: #444; }
+      .error { color: #b00020; }
+    </style>
+  </head>
+  <body>
+    <h1>Positions</h1>
+    <div id="status">Loading...</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Instrument ID</th>
+          <th>Account</th>
+          <th>Exchange</th>
+          <th>Asset</th>
+          <th>Instrument Type</th>
+          <th>Product Group</th>
+          <th>Symbol</th>
+          <th>Strategy ID</th>
+          <th>Trading Group ID</th>
+          <th>Buy Qty</th>
+          <th>Sell Qty</th>
+          <th>Realized</th>
+          <th>Unrealized</th>
+        </tr>
+      </thead>
+      <tbody id="positions-body"></tbody>
+    </table>
+
+    <script>
+      const pollSeconds = {{ poll_seconds|tojson }};
+
+      function renderRows(rows) {
+        const body = document.getElementById("positions-body");
+        body.innerHTML = "";
+
+        rows.forEach((row) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${row.instrument_id}</td>
+            <td>${row.account}</td>
+            <td>${row.exchange}</td>
+            <td>${row.asset}</td>
+            <td>${row.instrument_type}</td>
+            <td>${row.product_group}</td>
+            <td>${row.symbol}</td>
+            <td>${row.strategy_id}</td>
+            <td>${row.trading_group_id}</td>
+            <td>${row.buy_qty}</td>
+            <td>${row.sell_qty}</td>
+            <td>${row.realized}</td>
+            <td>${row.unrealized}</td>
+          `;
+          body.appendChild(tr);
+        });
+      }
+
+      function setStatus(message, isError) {
+        const status = document.getElementById("status");
+        status.textContent = message;
+        status.classList.toggle("error", Boolean(isError));
+      }
+
+      function loadWithJQuery() {
+        $.getJSON("/api/positions")
+          .done((rows) => {
+            renderRows(rows);
+            setStatus(`Updated: ${new Date().toLocaleTimeString()} (${rows.length} rows)`, false);
+          })
+          .fail((xhr) => {
+            const message = xhr.responseJSON?.error || "Failed to load positions";
+            setStatus(message, true);
+          });
+      }
+
+      function loadWithFetch() {
+        fetch("/api/positions")
+          .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+          .then(({ ok, data }) => {
+            if (!ok) {
+              throw new Error(data.error || "Failed to load positions");
+            }
+            renderRows(data);
+            setStatus(`Updated: ${new Date().toLocaleTimeString()} (${data.length} rows)`, false);
+          })
+          .catch((err) => setStatus(err.message, true));
+      }
+
+      function loadPositions() {
+        if (window.jQuery) {
+          loadWithJQuery();
+          return;
+        }
+        loadWithFetch();
+      }
+
+      loadPositions();
+      setInterval(loadPositions, pollSeconds * 1000);
+    </script>
+  </body>
+</html>
